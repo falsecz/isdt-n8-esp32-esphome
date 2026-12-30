@@ -38,7 +38,11 @@ publishes all 8 slots to Home Assistant: state, progress, voltage, current, capa
 
 ## Is this your charger?
 
-ISDT N8, eight AA/AAA slots in a row, color display on one end, one USB-C port, about 189 × 79 × 28 mm. See the closed charger on the
+![ISDT N8 battery charger, closed, front view](images/isdt-n8.jpg)
+
+<sub>Product image: ISDT. It is not covered by the MIT license of this repository.</sub>
+
+ISDT N8, eight AA/AAA slots in a row, color display on one end, one USB-C port, about 189 × 79 × 28 mm. More pictures are on the
 [manufacturer's product page](https://isdtshop.com/en-au/products/isdt-n8) or in the
 [lygte-info review](https://lygte-info.dk/review/Review%20Charger%20ISDT%20N8%20UK.html).
 
