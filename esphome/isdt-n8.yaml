@@ -1,0 +1,136 @@
+# ISDT N8 with a LOLIN/Wemos S2 mini inside. Listens to the internal link, never transmits.
+# Wiring: pin 3 (3.9 V) -> VBUS, pin 4 -> GND, pin 2 -> 6.8 kOhm -> GPIO5
+esphome:
+  name: isdt-n8
+  friendly_name: ISDT N8
+
+esp32:
+  board: lolin_s2_mini
+  variant: esp32s2
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+logger:
+  hardware_uart: USB_CDC
+
+api:
+  encryption:
+    key: !secret n8_api_key
+  reboot_timeout: 0s   # keep running without Home Assistant
+
+ota:
+  - platform: esphome
+    encryption:
+      key: !secret n8_api_key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  output_power: 8.5dB   # keep it low: at 19.5 dBm the supply dipped and the ESP browned out
+  ap:                   # only comes up when the network above is not reachable
+    ssid: "ISDT N8 fallback"
+    password: !secret n8_ap_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+  ota: false            # no unencrypted firmware upload from the LAN
+
+status_led:
+  pin: GPIO15
+
+uart:
+  id: n8_uart
+  rx_pin:
+    number: GPIO5
+    mode:
+      input: true
+      pullup: false     # with the pull-up 4-13 % of the bytes were bad, without it 0 %
+  baud_rate: 115200
+  rx_buffer_size: 2048
+
+isdt_n8:
+  id: n8
+  uart_id: n8_uart
+
+packages:
+  s1: !include {file: slot.yaml, vars: {n: 1}}
+  s2: !include {file: slot.yaml, vars: {n: 2}}
+  s3: !include {file: slot.yaml, vars: {n: 3}}
+  s4: !include {file: slot.yaml, vars: {n: 4}}
+  s5: !include {file: slot.yaml, vars: {n: 5}}
+  s6: !include {file: slot.yaml, vars: {n: 6}}
+  s7: !include {file: slot.yaml, vars: {n: 7}}
+  s8: !include {file: slot.yaml, vars: {n: 8}}
+
+text_sensor:
+  - platform: template
+    name: "Mode"
+    icon: mdi:cog
+    update_interval: 5s
+    lambda: 'return id(n8).mode();'
+  - platform: template
+    name: "Selected chemistry"
+    update_interval: 5s
+    lambda: 'return id(n8).online() && id(n8).link().has_settings ? id(n8).chemistry(id(n8).link().chemistry) : std::string("no data");'
+
+binary_sensor:
+  - platform: template
+    name: "Charger link"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: 'return id(n8).online();'
+
+sensor:
+  - platform: template
+    name: "Selected current"
+    device_class: current
+    unit_of_measurement: mA
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'return id(n8).online() && id(n8).link().has_settings ? id(n8).link().current_ma : NAN;'
+  - platform: template
+    name: "Frames received"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(n8).link().frames;'
+  - platform: template
+    name: "Bad frames"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(n8).link().bad_frames;'
+  # share of bytes in the last 10 s that did not end up in a valid frame
+  - platform: template
+    name: "Link error rate"
+    entity_category: diagnostic
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      static uint32_t b0 = 0, g0 = 0;
+      uint32_t b = id(n8).link().bytes - b0, g = id(n8).link().good_bytes - g0;
+      b0 += b; g0 += g;
+      if (b < 200) return NAN;
+      return g >= b ? 0.0f : 100.0f * (b - g) / b;
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+  - platform: wifi_signal
+    name: "Wi-Fi signal"
+    update_interval: 15s
+
+button:
+  - platform: restart
+    name: "Restart ESP"
+    entity_category: config

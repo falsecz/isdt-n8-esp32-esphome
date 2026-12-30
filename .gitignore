@@ -1,0 +1,4 @@
+/esphome/.esphome/
+secrets.yaml
+__pycache__/
+/tests/decoder_test

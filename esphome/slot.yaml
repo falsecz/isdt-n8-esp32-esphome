@@ -1,0 +1,115 @@
+# One slot, ${n} = 1 to 8
+number:
+  # what is printed on the cell; health is calculated from it
+  - platform: template
+    id: rated${n}
+    name: "Slot ${n} rated capacity"
+    icon: mdi:label-outline
+    unit_of_measurement: mAh
+    min_value: 300
+    max_value: 3000
+    step: 50
+    initial_value: 2000
+    restore_value: true
+    optimistic: true
+    mode: box
+text_sensor:
+  - platform: template
+    name: "Slot ${n} verdict"
+    icon: mdi:battery-heart
+    update_interval: 2s
+    lambda: 'return id(n8).verdict(${n}, id(rated${n}).state);'
+  - platform: template
+    name: "Slot ${n} state"
+    icon: mdi:battery-charging
+    update_interval: 2s
+    lambda: 'return id(n8).state(${n});'
+  - platform: template
+    name: "Slot ${n} chemistry"
+    icon: mdi:battery-heart-variant
+    update_interval: 2s
+    lambda: 'auto *s = id(n8).cell(${n}); return s ? id(n8).chemistry(s->chemistry) : std::string("-");'
+sensor:
+  - platform: template
+    name: "Slot ${n} measured capacity"
+    icon: mdi:battery-check
+    state_class: measurement
+    unit_of_measurement: mAh
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).cell(${n}); return s && s->measured_mah ? s->measured_mah : NAN;'
+    filters: &throttled
+      - or:
+          - delta: 0.001
+          - throttle: 60s
+  - platform: template
+    name: "Slot ${n} health"
+    icon: mdi:heart-pulse
+    state_class: measurement
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).cell(${n}); int h = s ? n8link::health(*s, id(rated${n}).state) : -1; return h < 0 ? NAN : h;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} voltage"
+    device_class: voltage
+    state_class: measurement
+    unit_of_measurement: V
+    accuracy_decimals: 3
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).cell(${n}); return s ? s->mv / 1000.0f : NAN;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} current"
+    device_class: current
+    state_class: measurement
+    unit_of_measurement: mA
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).cell(${n}); return s ? s->ma : NAN;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} capacity"
+    icon: mdi:battery-plus
+    state_class: measurement
+    unit_of_measurement: mAh
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).cell(${n}); return s ? s->mah : NAN;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} progress"
+    icon: mdi:battery-50
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 5s
+    # in state 4 (charged) the field holds the end reason, not a percentage
+    lambda: 'auto *s = id(n8).cell(${n}); return !s ? NAN : s->state == 4 ? 100.0f : (float) s->code;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} resistance"
+    icon: mdi:omega
+    state_class: measurement
+    unit_of_measurement: "mΩ"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).cell(${n}); return s && s->mohm ? s->mohm : NAN;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} temperature"
+    device_class: temperature
+    state_class: measurement
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'auto *s = id(n8).slot(${n}); return s ? s->temp1 : NAN;'
+    filters: *throttled
+  - platform: template
+    name: "Slot ${n} time"
+    device_class: duration
+    unit_of_measurement: min
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'auto *s = id(n8).cell(${n}); return s ? s->time_s / 60 : NAN;'
+    filters: *throttled

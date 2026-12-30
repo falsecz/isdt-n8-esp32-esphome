@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>n8-card preview</title>
+<style>body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#111;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--card-background-color:#1c1c1c;--divider-color:#2e2e2e;--primary-color:#03a9f4}
+body.light{background:#fafafa;--primary-text-color:#212121;--secondary-text-color:#727272;--card-background-color:#fff;--divider-color:#e0e0e0}</style>
+<n8-card></n8-card><script src="n8-card.js"></script><script>
+// Preview with sample data, no Home Assistant needed. Serve this folder (python3 -m http.server) and open preview.html.
+// ?m=charge | analyze   &light   &v=3 (slot opened)   &lang=de   &live (hass set 5 times a second, values move)
+// &s= edge case: off | offline | empty | full | one | noresult | done | mix
+const q = new URLSearchParams(location.search), analyze = q.get("m") === "analyze", sc = q.get("s") || "", P = "sensor.isdt_n8_", states = {};
+if (q.has("light")) document.body.className = "light";
+const set = (id, v) => (states[id] = { state: String(v) });
+set(P + "mode", sc === "off" ? "no data" : sc === "offline" ? "unavailable" : analyze ? "analyze" : "charge");
+set(P + "selected_current", sc === "offline" ? "unavailable" : 500);
+set("binary_sensor.isdt_n8_charger_link", sc === "off" ? "off" : sc === "offline" ? "unavailable" : "on");
+// one slot: [state, verdict, progress, health, measured capacity, rated capacity]
+const A = {
+  "": [["analysis done", "good", 100, 92, 1840], ["analysis done", "weak", 100, 68, 1360], ["analysis done", "discard", 100, 31, 620], ["analyzing", "measuring", 45], ["analyzing", "measuring", 80], ["bad cell", "discard", 0], 0, 0],
+  full: [["analysis done", "good", 100, 104, 2080], ["analysis done", "good", 100, 88, 1760], ["analysis done", "weak", 100, 74, 1480], ["analysis done", "weak", 100, 61, 1220], ["analysis done", "discard", 100, 44, 880], ["analysis done", "discard", 100, 9, 70, 800], ["analysis done", "suspect", 100], ["bad cell", "discard", 0]],
+  one: [0, 0, ["analyzing", "measuring", 12], 0, 0, 0, 0, 0],
+  noresult: [["analysis done", "not measured", 100], ["analysis done", "suspect", 100], ["analysis done", "not measured", 100], 0, 0, 0, 0, 0],
+  done: [["analysis done", "good", 100, 97, 1940], ["analysis done", "good", 100, 83, 1660], ["cycle done", "weak", 100, 66, 530, 800], ["analysis done", "not measured", 100], 0, 0, 0, 0],
+  mix: [["idle", "not measured", 0], ["idle", "not measured", 0], ["idle", "not measured", 0], ["idle", "not measured", 0], 0, 0, 0, 0] };
+const C = {
+  "": [["charging", "", 92], ["charging", "", 64], ["charged", "", 100], ["charged", "", 100], ["bad cell", "", 0], ["charging", "", 18], 0, 0],
+  full: [["charging", "", 97], ["charging", "", 83], ["charging", "", 71], ["charging", "", 55], ["charging", "", 42], ["charging", "", 26], ["charging", "", 9], ["charging", "", 1]],
+  one: [0, 0, 0, 0, 0, ["charging", "", 37], 0, 0],
+  done: [["charged", "", 100], ["charged (stagnation)", "", 100], ["charged", "", 100], ["charged (capacity limit)", "", 100], 0, 0, 0, 0],
+  mix: [["charged (temperature)", "", 100], ["discharging", "", 40], ["discharged", "", 0], ["idle", "", 0], ["activating", "", 30], ["activation done", "", 100], ["unknown (7)", "", 0], ["bad cell", "", 0]] };
+const set_ = analyze ? A : C, slots = sc === "empty" ? [0, 0, 0, 0, 0, 0, 0, 0] : set_[sc] || set_[""], down = sc === "off" || sc === "offline";
+slots.forEach((x, i) => {
+  const p = P + `slot_${i + 1}_`;
+  set(p + "state", down ? (sc === "offline" ? "unavailable" : "no data") : x ? x[0] : "empty");
+  set(p + "verdict", down ? "no data" : x ? x[1] : "empty");
+  set(`number.isdt_n8_slot_${i + 1}_rated_capacity`, sc === "offline" ? "unavailable" : (x && x[5]) || 2000);
+  if (!x || down) return;
+  set(p + "chemistry", i % 3 === 1 ? "Eneloop" : "NiMH"); set(p + "progress", x[2]); set(p + "voltage", 1.464 - i * 0.013); set(p + "current", x[0] === "charging" ? 514 - i * 3 : 0);
+  set(p + "capacity", 1240 - i * 130); set(p + "time", 148 + i * 17); set(p + "resistance", x[0] === "bad cell" ? "unknown" : 64 + i * 9); set(p + "temperature", 31 - (i % 3));
+  set(p + "health", x[3] ?? "unknown"); set(p + "measured_capacity", x[4] ?? "unknown");
+});
+const card = document.querySelector("n8-card");
+card.setConfig({});
+const hass = () => ({ states: { ...states }, locale: { language: q.get("lang") || "en" },
+  callService(domain, service, data) { console.log("callService", domain, service, JSON.stringify(data)); setTimeout(() => { states[data.entity_id] = { state: String(data.value) }; card.hass = hass(); }, 300); },
+  callWS: async (msg) => { const t = Date.now() / 1000; return { [msg.entity_ids[0]]: Array.from({ length: 150 }, (_, i) => ({ lu: t - (150 - i) * 60, s: String(1.28 + 0.17 * (1 - Math.exp(-i / 40)) + (i > 130 ? (0.02 * (i - 130)) / 20 : 0)) })) }; } });
+card.hass = hass();
+if (q.has("live")) setInterval(() => { const id = P + "slot_1_voltage"; if (Math.random() < 0.3) states[id] = { state: (1.4 + Math.random() * 0.1).toFixed(3) }; card.hass = hass(); }, 200);
+if (q.get("v")) requestAnimationFrame(() => card.shadowRoot.querySelector(`.slot[data-n="${q.get("v")}"]`)?.click());
+</script></html>
