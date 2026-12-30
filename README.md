@@ -24,6 +24,7 @@ publishes all 8 slots to Home Assistant: state, progress, voltage, current, capa
 
 ## Contents
 
+- [Is this your charger?](#is-this-your-charger)
 - [What you need](#what-you-need)
 - [Inside the charger](#inside-the-charger)
 - [Pinout](#pinout)
@@ -35,6 +36,12 @@ publishes all 8 slots to Home Assistant: state, progress, voltage, current, capa
 - [What went wrong along the way](#what-went-wrong-along-the-way)
 - [Can it be controlled as well?](#can-it-be-controlled-as-well)
 
+## Is this your charger?
+
+ISDT N8, eight AA/AAA slots in a row, color display on one end, one USB-C port, about 189 × 79 × 28 mm. See the closed charger on the
+[manufacturer's product page](https://isdtshop.com/en-au/products/isdt-n8) or in the
+[lygte-info review](https://lygte-info.dk/review/Review%20Charger%20ISDT%20N8%20UK.html).
+
 ## What you need
 
 | Part | Note |
@@ -42,7 +49,8 @@ publishes all 8 slots to Home Assistant: state, progress, voltage, current, capa
 | ISDT N8 | ours has boards **NxHost V1.0.0.6** and **NxSlave V1.0.0.4**, charger firmware 2.2.0.4 |
 | LOLIN / Wemos **S2 mini** (ESP32-S2) | fits under the cover, above the NxHost board |
 | **6.8 kΩ** resistor | in series with the data wire |
-| three thin wires, heat-shrink tubing | |
+| three thin wires with female DuPont contacts | **without the plastic housings**, they do not fit into the connector |
+| heat-shrink tubing | insulates each contact instead of the housing, and wraps the ESP |
 | multimeter | check the voltages before you connect anything |
 
 Other revisions may be wired differently. **Always measure first.**
@@ -92,10 +100,12 @@ supply and not a signal.
 1. Unplug the charger and take all batteries out.
 2. **Flash the ESP first**, over its own USB port. See [Firmware](#firmware).
 3. Solder the wires to the S2 mini: `VBUS`, `GND`, and `5` through the resistor.
-4. Plug the other ends into pins 3, 4 and 2 of the unused connector.
-5. With a multimeter, check that pins 2–3 and 3–4 are not shorted. Pins 4 and 5 are both ground, so those do beep.
-6. Power the charger and check that data arrives **before** you wrap the ESP in heat-shrink tubing.
-7. Place the ESP so that its antenna is not covered by metal or wires, and close the case.
+4. Pull the plastic housings off the DuPont contacts and put **heat-shrink tubing on each contact** instead. With the housings on, they
+   do not fit side by side into the connector. No bare metal may stay exposed, the neighbouring pins are close.
+5. Push the contacts onto pins 3, 4 and 2 of the unused connector.
+6. With a multimeter, check that pins 2–3 and 3–4 are not shorted. Pins 4 and 5 are both ground, so those do beep.
+7. Power the charger and check that data arrives **before** you wrap the ESP in heat-shrink tubing.
+8. Place the ESP so that its antenna is not covered by metal or wires, and close the case.
 
 > [!IMPORTANT]
 > Do not connect USB to the S2 mini while it is powered from the charger. Use OTA updates once it is installed.
