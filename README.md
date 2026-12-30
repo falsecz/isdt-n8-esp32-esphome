@@ -26,6 +26,7 @@ publishes all 8 slots to Home Assistant: state, progress, voltage, current, capa
 
 - [Is this your charger?](#is-this-your-charger)
 - [What you need](#what-you-need)
+- [Opening the charger](#opening-the-charger)
 - [Inside the charger](#inside-the-charger)
 - [Pinout](#pinout)
 - [Wiring](#wiring)
@@ -54,10 +55,22 @@ ISDT N8, eight AA/AAA slots in a row, color display on one end, one USB-C port, 
 | LOLIN / Wemos **S2 mini** (ESP32-S2) | fits under the cover, above the NxHost board |
 | **6.8 kΩ** resistor | in series with the data wire |
 | three thin wires with female DuPont contacts | **without the plastic housings**, they do not fit into the connector |
+| screwdriver, hair dryer, thin pry tool for phone displays | to [open the case](#opening-the-charger) |
 | heat-shrink tubing | insulates each contact instead of the housing, and wraps the ESP |
 | multimeter | check the voltages before you connect anything |
 
 Other revisions may be wired differently. **Always measure first.**
+
+## Opening the charger
+
+Some of the screws are hidden, so do not force the case open after removing the ones you can see.
+
+1. Unplug the charger and take all batteries out.
+2. Remove the **8 screws on the bottom**.
+3. Heat the plastic trim strip on the side with a hair dryer. It is glued on and needs **quite a lot of heat** before it lets go.
+4. Lift the strip with a thin pry tool, the kind used for phone displays, and peel it off. If it resists, heat it some more.
+5. Under it are **2 more screws**. Do the same on the other side, there are 2 on each side.
+6. With all 12 screws out, open the case.
 
 ## Inside the charger
 
@@ -101,7 +114,7 @@ supply and not a signal.
 
 ![Wiring diagram: S2 mini to the unused connector](images/wiring.jpg)
 
-1. Unplug the charger and take all batteries out.
+1. Unplug the charger, take all batteries out and [open it](#opening-the-charger).
 2. **Flash the ESP first**, over its own USB port. See [Firmware](#firmware).
 3. Solder the wires to the S2 mini: `VBUS`, `GND`, and `5` through the resistor.
 4. Pull the plastic housings off the DuPont contacts and put **heat-shrink tubing on each contact** instead. With the housings on, they
